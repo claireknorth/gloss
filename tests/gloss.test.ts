@@ -12,6 +12,7 @@ import {
   prepareRequest,
   streamExplain,
 } from "../shared/explain";
+import { glossChoice, timeoutForEffort } from "../shared/models";
 import { SELECTION_SETTLE_MS, buildContext, pageLabel, shouldExplain, windowAround } from "../shared/trigger";
 import type { ExplainRequest } from "../shared/types";
 
@@ -193,6 +194,18 @@ describe("explain payload", () => {
     expect(brief.messages[1].content).toContain("Length: brief");
   });
 
+  it("uses the chosen model and snaps an illegal reasoning level", () => {
+    expect(glossChoice("grok-4.7", "none")).toEqual({ model: "grok-4.7", reasoning_effort: "low" });
+    expect(glossChoice("grok-4.3", "high")).toEqual({ model: "grok-4.3", reasoning_effort: "high" });
+    expect(glossChoice("nope", "high")).toEqual({ model: "grok-4.3", reasoning_effort: "high" });
+    expect(glossChoice("grok-4.5", "xhigh")).toEqual({ model: "grok-4.5", reasoning_effort: "low" });
+    const deeper = explainPayload(prepareRequest(highlight), { model: "grok-4.6", reasoning: "xhigh" });
+    expect(deeper.model).toBe("grok-4.6");
+    expect(deeper.reasoning_effort).toBe("xhigh");
+    expect(timeoutForEffort("none")).toBeLessThan(timeoutForEffort("medium"));
+    expect(timeoutForEffort("medium")).toBeLessThan(timeoutForEffort("xhigh"));
+  });
+
   it("keeps follow-ups on the same fast request", () => {
     const ask = explainPayload(
       prepareRequest({
@@ -245,6 +258,25 @@ describe("streamExplain", () => {
     expect(seen).toEqual(["Cells ", "Cells spend it."]);
     expect(text).toBe("Cells spend it.");
     expect(text).not.toContain("ponder");
+  });
+
+  it("sends a legal effort when the saved model rejects reasoning off", async () => {
+    let sent: { model?: string; reasoning_effort?: string } | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        sent = JSON.parse(String(init?.body));
+        return sseResponse(['data: {"choices":[{"delta":{"content":"Noted."}}]}']);
+      }),
+    );
+    await streamExplain({
+      apiKey: "test-key",
+      model: "grok-4.7",
+      reasoningEffort: "none",
+      request: highlight,
+      onText: () => {},
+    });
+    expect(sent).toMatchObject({ model: "grok-4.7", reasoning_effort: "low" });
   });
 
   it("does not treat a reasoning-only stream as a note", async () => {

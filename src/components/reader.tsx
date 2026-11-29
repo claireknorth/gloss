@@ -495,14 +495,15 @@ export function Reader() {
           </p>
           <ol className="mt-6 grid max-w-2xl list-decimal gap-3 pl-5 text-sm leading-6 text-[#241c16]">
             <li>
-              <a className="text-[#7c2d12] underline underline-offset-4" href="/gloss.zip" download>
-                Download Gloss
-              </a>{" "}
-              and unzip it. The folder is named gloss and contains manifest.json.
+              Clone{" "}
+              <a className="text-[#7c2d12] underline underline-offset-4" href="https://github.com/claireknorth/gloss">
+                https://github.com/claireknorth/gloss
+              </a>
+              , run npm install, and run npm run build:ext.
             </li>
             <li>
               Open the extensions page in Chrome, Edge, Brave, or Arc. Turn on Developer mode, choose Load unpacked,
-              and select that folder.
+              and select the unpacked folder extension/dist.
               <CopyExtensions />
             </li>
             <li>Pin Gloss, open it from the toolbar, and paste an xAI API key.</li>

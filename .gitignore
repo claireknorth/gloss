@@ -20,6 +20,9 @@
 # production
 /build
 
+# prebuilt extension archives must not be published
+/public/*.zip
+
 # misc
 .DS_Store
 *.pem

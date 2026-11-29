@@ -10,6 +10,8 @@ type StorageItems = {
   apiKey?: unknown;
   auto?: unknown;
   depth?: unknown;
+  model?: unknown;
+  reasoning?: unknown;
 };
 
 export type BrowserApi = {

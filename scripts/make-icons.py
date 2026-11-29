@@ -50,24 +50,8 @@ def write_png(path: str, size: int) -> None:
         handle.write(png)
 
 
-def pack() -> None:
-    import zipfile
-
-    dist = os.path.join(ROOT, "extension", "dist")
-    target = os.path.join(ROOT, "public", "gloss.zip")
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for dirpath, _, files in os.walk(dist):
-            for name in files:
-                full = os.path.join(dirpath, name)
-                arc = os.path.join("gloss", os.path.relpath(full, dist))
-                archive.write(full, arc.replace("\\", "/"))
-
-
 if __name__ == "__main__":
     dist = os.path.join(ROOT, "extension", "dist")
     for size, name in ((16, "icon16.png"), (48, "icon48.png"), (128, "icon128.png")):
         write_png(os.path.join(dist, name), size)
     write_png(os.path.join(ROOT, "src", "app", "icon.png"), 32)
-    if os.environ.get("GLOSS_PACK") == "1":
-        pack()

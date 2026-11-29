@@ -1,12 +1,13 @@
+import { DEFAULT_MODEL, DEFAULT_REASONING, glossChoice, timeoutForEffort } from "./models";
 import { buildMessages } from "./prompt";
 import type { ExplainRequest } from "./types";
 import { clip, pageLabel, shouldExplain } from "./trigger";
 
-// grok-4.7 rejects reasoning_effort "none" with 400 and thinks before the first
-// answer token. grok-4.3 is the chat model that accepts "none", so a margin note
-// streams the answer itself. https://docs.x.ai/developers/model-capabilities/text/reasoning
-export const GLOSS_MODEL = "grok-4.3";
-export const GLOSS_REASONING_EFFORT = "none";
+// grok-4.7 rejects reasoning_effort "none" with 400. The default stays on
+// grok-4.3 with reasoning off so a margin note streams immediately.
+// https://docs.x.ai/developers/model-capabilities/text/reasoning
+export const GLOSS_MODEL = DEFAULT_MODEL;
+export const GLOSS_REASONING_EFFORT = DEFAULT_REASONING;
 
 export class ExplainError extends Error {
   status?: number;
@@ -81,10 +82,14 @@ export function maxCompletionTokens(request: Pick<ExplainRequest, "depth" | "mod
   return request.depth === "brief" ? 120 : 180;
 }
 
-export function explainPayload(request: ExplainRequest) {
+export function explainPayload(
+  request: ExplainRequest,
+  choice?: { model?: unknown; reasoning?: unknown },
+) {
+  const picked = glossChoice(choice?.model, choice?.reasoning);
   return {
-    model: GLOSS_MODEL,
-    reasoning_effort: GLOSS_REASONING_EFFORT,
+    model: picked.model,
+    reasoning_effort: picked.reasoning_effort,
     stream: true as const,
     max_completion_tokens: maxCompletionTokens(request),
     messages: buildMessages(request),
@@ -111,6 +116,8 @@ async function readErrorDetail(response: Response): Promise<string | undefined> 
 export async function streamExplain(options: {
   apiKey: string;
   request: ExplainRequest;
+  model?: unknown;
+  reasoningEffort?: unknown;
   signal?: AbortSignal;
   onText: (full: string) => void;
 }): Promise<string> {
@@ -118,7 +125,8 @@ export async function streamExplain(options: {
   if (!apiKey) throw new ExplainError("Add an xAI API key to explain with Grok.");
 
   const request = prepareRequest(options.request);
-  const signal = combineSignals(options.signal, 45000);
+  const choice = glossChoice(options.model, options.reasoningEffort);
+  const signal = combineSignals(options.signal, timeoutForEffort(choice.reasoning_effort));
   let response: Response;
   try {
     response = await fetch("https://api.x.ai/v1/chat/completions", {
@@ -128,7 +136,7 @@ export async function streamExplain(options: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(explainPayload(request)),
+      body: JSON.stringify(explainPayload(request, { model: choice.model, reasoning: choice.reasoning_effort })),
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;

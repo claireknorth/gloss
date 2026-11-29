@@ -1,5 +1,23 @@
 "use strict";
 (() => {
+  // shared/models.ts
+  var GLOSS_MODELS = [
+    { id: "grok-4.3", label: "Grok 4.3", efforts: ["none", "low", "medium", "high", "xhigh"] },
+    { id: "grok-4.5", label: "Grok 4.5", efforts: ["low", "medium", "high"] },
+    { id: "grok-4.6", label: "Grok 4.6", efforts: ["low", "medium", "high", "xhigh"] },
+    { id: "grok-4.7", label: "Grok 4.7", efforts: ["low", "medium", "high", "xhigh"] }
+  ];
+  function glossChoice(model, reasoning) {
+    const known = GLOSS_MODELS.find((item) => item.id === model) ?? GLOSS_MODELS[0];
+    const effort = known.efforts.find((item) => item === reasoning) ?? known.efforts[0];
+    return { model: known.id, reasoning_effort: effort };
+  }
+  function timeoutForEffort(effort) {
+    if (effort === "high" || effort === "xhigh") return 18e4;
+    if (effort === "medium") return 9e4;
+    return 45e3;
+  }
+
   // shared/trigger.ts
   function normalizeSelection(text) {
     return text.replace(/\s+/g, " ").trim();
@@ -81,8 +99,6 @@ If a follow-up question is present, answer that question in a few sentences. Do 
   }
 
   // shared/explain.ts
-  var GLOSS_MODEL = "grok-4.3";
-  var GLOSS_REASONING_EFFORT = "none";
   var ExplainError = class extends Error {
     constructor(message, status) {
       super(message);
@@ -141,10 +157,11 @@ If a follow-up question is present, answer that question in a few sentences. Do 
     if (request.mode === "simpler") return 110;
     return request.depth === "brief" ? 120 : 180;
   }
-  function explainPayload(request) {
+  function explainPayload(request, choice) {
+    const picked = glossChoice(choice?.model, choice?.reasoning);
     return {
-      model: GLOSS_MODEL,
-      reasoning_effort: GLOSS_REASONING_EFFORT,
+      model: picked.model,
+      reasoning_effort: picked.reasoning_effort,
       stream: true,
       max_completion_tokens: maxCompletionTokens(request),
       messages: buildMessages(request)
@@ -169,7 +186,8 @@ If a follow-up question is present, answer that question in a few sentences. Do 
     const apiKey = options.apiKey.trim();
     if (!apiKey) throw new ExplainError("Add an xAI API key to explain with Grok.");
     const request = prepareRequest(options.request);
-    const signal = combineSignals(options.signal, 45e3);
+    const choice = glossChoice(options.model, options.reasoningEffort);
+    const signal = combineSignals(options.signal, timeoutForEffort(choice.reasoning_effort));
     let response;
     try {
       response = await fetch("https://api.x.ai/v1/chat/completions", {
@@ -179,7 +197,7 @@ If a follow-up question is present, answer that question in a few sentences. Do 
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(explainPayload(request))
+        body: JSON.stringify(explainPayload(request, { model: choice.model, reasoning: choice.reasoning_effort }))
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") throw error;
@@ -235,11 +253,13 @@ If a follow-up question is present, answer that question in a few sentences. Do 
 
   // extension/src/background.ts
   async function stored() {
-    const items = await browser().storage.local.get(["apiKey", "auto", "depth"]);
+    const items = await browser().storage.local.get(["apiKey", "auto", "depth", "model", "reasoning"]);
     return {
       apiKey: typeof items.apiKey === "string" ? items.apiKey.trim() : "",
       depth: items.depth === "brief" ? "brief" : "standard",
-      auto: items.auto !== false
+      auto: items.auto !== false,
+      model: items.model,
+      reasoning: items.reasoning
     };
   }
   browser().runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -276,6 +296,8 @@ If a follow-up question is present, answer that question in a few sentences. Do 
         }
         const text = await streamExplain({
           apiKey: settings.apiKey,
+          model: settings.model,
+          reasoningEffort: settings.reasoning,
           signal,
           request: { ...payload.request, depth: settings.depth },
           onText: (full) => port.postMessage({ type: "chunk", id, text: full })

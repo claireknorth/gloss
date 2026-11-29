@@ -30,5 +30,4 @@ cpSync(join(root, "extension/mark.css"), join(dist, "mark.css"));
 execFileSync("python3", [join(root, "scripts/make-icons.py")], {
   cwd: root,
   stdio: "inherit",
-  env: { ...process.env, GLOSS_PACK: "1" },
 });

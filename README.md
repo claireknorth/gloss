@@ -23,10 +23,10 @@ Shorter, Deeper, and the question field call Grok when a key is saved.
 
 ## Try it on any site
 
-`npm run dev` also builds the extension and writes `public/gloss.zip`.
+`npm run build:ext` writes the unpacked extension to `extension/dist`.
 
-1. Unzip `public/gloss.zip`. You get a folder named `gloss` with `manifest.json` inside.
-2. In Chrome, Edge, Brave, or Arc, open `chrome://extensions`, turn on Developer mode, and choose **Load unpacked**. Select that folder. You can also load `extension/dist` straight from this repo.
+1. Run `npm install`, then `npm run build:ext`.
+2. In Chrome, Edge, Brave, or Arc, open `chrome://extensions`, turn on Developer mode, and choose **Load unpacked**. Select the `extension/dist` folder.
 3. Pin Gloss, open the toolbar popup, and paste your xAI key.
 4. Highlight a sentence on an ordinary web page. The note appears beside it.
 
@@ -34,4 +34,4 @@ Turn off **Explain as soon as I highlight** if you usually highlight in order to
 
 Google Docs and Chrome’s built-in PDF viewer do not expose a normal text selection, so Gloss cannot see a highlight there.
 
-The extension calls `grok-4.3` with reasoning turned off and asks for a few sentences. Your xAI account is billed for those calls.
+The extension starts on Grok 4.3 with reasoning off. The toolbar popup can switch the model and how long it thinks. Your xAI account is billed for those calls.
