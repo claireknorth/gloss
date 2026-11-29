@@ -26,6 +26,7 @@
   }
 
   // shared/trigger.ts
+  var SELECTION_SETTLE_MS = 120;
   function normalizeSelection(text) {
     return text.replace(/\s+/g, " ").trim();
   }
@@ -218,7 +219,7 @@
       range = found.range;
       if (auto) explain("explain");
       else showPill();
-    }, 420);
+    }, SELECTION_SETTLE_MS);
   }
   function onKeyUp(event) {
     if (event.altKey && event.key.toLowerCase() === "g") {

@@ -69,7 +69,7 @@ export function SettingsDialog({ open, settings, onOpenChange, onSave }: Setting
               <a href="https://console.x.ai/" target="_blank" rel="noreferrer">
                 console.x.ai
               </a>
-              . Gloss calls grok-4.7 and asks for a short note, with reasoning kept low.
+              . Gloss calls grok-4.3 with reasoning off and asks for a few sentences.
             </p>
           </div>
           <div className="grid gap-2">

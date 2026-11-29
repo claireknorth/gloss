@@ -34,16 +34,16 @@ Write the note itself. Do not greet them, do not say "this passage" or "this hig
 
 Use the surrounding context, the page title, and the site. Do not invent what the source says beyond that context. You may supply the standard meaning of a term, a person, or a formula. If you go beyond the page, keep it in the same voice.
 
-Plain prose. No markdown, no bullets, no headings, no preamble.
+Plain prose. No markdown, no bullets, no headings, no preamble. Stop when the note is done.
 
 Length:
-- brief: 40 to 70 words
-- standard: 80 to 130 words
-- simpler: two sentences, the kind you would say out loud to a smart fourteen-year-old
-- deeper: up to 170 words on the mechanism or the stakes
+- brief: one or two sentences
+- standard: two or three sentences
+- simpler: two short sentences, the kind you would say out loud to a smart fourteen-year-old
+- deeper: at most four sentences, on the mechanism or the stakes
 
-If the highlight is a term or a short phrase, define it and say how this page is using it.
-If a follow-up question is present, answer that question about the highlight. Do not repeat the earlier note.`;
+If the highlight is a term or a short phrase, define it in a sentence or two and say how this page is using it.
+If a follow-up question is present, answer that question in a few sentences. Do not repeat the earlier note.`;
   function lengthFor(request) {
     if (request.mode === "simpler") return "simpler";
     if (request.mode === "deeper") return "deeper";
@@ -74,14 +74,15 @@ If a follow-up question is present, answer that question about the highlight. Do
     ];
     if (request.mode !== "explain" && request.prior) {
       messages.push({ role: "assistant", content: clip(request.prior, 2500) });
-      const nudge = request.mode === "simpler" ? "Rewrite the note so it is simpler: two spoken sentences. Do not mention that you are rewriting." : request.mode === "deeper" ? "Go deeper on the mechanism or the stakes. Do not repeat the earlier note. Stay under 170 words." : `Answer this question about the highlight: ${clip(request.followup ?? "", 400)}`;
+      const nudge = request.mode === "simpler" ? "Rewrite the note so it is simpler: two spoken sentences. Do not mention that you are rewriting." : request.mode === "deeper" ? "Go deeper on the mechanism or the stakes, in at most four sentences. Do not repeat the earlier note." : `Answer this question about the highlight: ${clip(request.followup ?? "", 400)}`;
       messages.push({ role: "user", content: nudge });
     }
     return messages;
   }
 
   // shared/explain.ts
-  var GLOSS_MODEL = "grok-4.7";
+  var GLOSS_MODEL = "grok-4.3";
+  var GLOSS_REASONING_EFFORT = "none";
   var ExplainError = class extends Error {
     constructor(message, status) {
       super(message);
@@ -127,11 +128,27 @@ If a follow-up question is present, answer that question about the highlight. Do
     if (!data || data === "[DONE]") return "";
     try {
       const json = JSON.parse(data);
-      const content = json.choices?.[0]?.delta?.content;
+      const choice = json.choices?.[0];
+      const content = choice?.delta?.content ?? choice?.message?.content;
       return typeof content === "string" ? content : "";
     } catch {
       return "";
     }
+  }
+  function maxCompletionTokens(request) {
+    if (request.mode === "deeper") return 280;
+    if (request.mode === "ask") return 200;
+    if (request.mode === "simpler") return 110;
+    return request.depth === "brief" ? 120 : 180;
+  }
+  function explainPayload(request) {
+    return {
+      model: GLOSS_MODEL,
+      reasoning_effort: GLOSS_REASONING_EFFORT,
+      stream: true,
+      max_completion_tokens: maxCompletionTokens(request),
+      messages: buildMessages(request)
+    };
   }
   function combineSignals(signal, ms) {
     const timeout = AbortSignal.timeout(ms);
@@ -162,13 +179,7 @@ If a follow-up question is present, answer that question about the highlight. Do
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          model: GLOSS_MODEL,
-          reasoning_effort: "low",
-          stream: true,
-          max_completion_tokens: 1e3,
-          messages: buildMessages(request)
-        })
+        body: JSON.stringify(explainPayload(request))
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") throw error;
@@ -196,19 +207,22 @@ If a follow-up question is present, answer that question about the highlight. Do
     const decoder = new TextDecoder();
     let buffer = "";
     let full = "";
+    const applyLine = (line) => {
+      const delta = deltaFromSseLine(line);
+      if (!delta) return;
+      full += delta;
+      options.onText(full);
+    };
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const delta = deltaFromSseLine(line);
-        if (!delta) continue;
-        full += delta;
-        options.onText(full);
-      }
+      for (const line of lines) applyLine(line);
     }
+    buffer += decoder.decode();
+    if (buffer) applyLine(buffer);
     const text = full.trim();
     if (!text) throw new ExplainError("Grok returned an empty note.");
     return text;

@@ -1,5 +1,8 @@
 import type { ExplainRequest } from "./types";
 
+/** Pause after mouseup or a shift-selection keyup. The highlight is already stable; this only collapses a trailing keyup. */
+export const SELECTION_SETTLE_MS = 120;
+
 export function normalizeSelection(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }

@@ -1,7 +1,7 @@
 import cardCss from "../../src/styles/gloss.css";
 import { placeCard } from "../../shared/place";
 import type { Depth, ExplainMode } from "../../shared/types";
-import { buildContext, normalizeSelection, shouldExplain } from "../../shared/trigger";
+import { SELECTION_SETTLE_MS, buildContext, normalizeSelection, shouldExplain } from "../../shared/trigger";
 import { browser, type Port } from "./browser";
 
 if (document.documentElement.dataset.glossApp !== "1") {
@@ -183,7 +183,7 @@ function schedule(event?: Event) {
     range = found.range;
     if (auto) explain("explain");
     else showPill();
-  }, 420);
+  }, SELECTION_SETTLE_MS);
 }
 
 function onKeyUp(event: KeyboardEvent) {

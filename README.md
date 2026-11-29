@@ -34,4 +34,4 @@ Turn off **Explain as soon as I highlight** if you usually highlight in order to
 
 Google Docs and Chrome’s built-in PDF viewer do not expose a normal text selection, so Gloss cannot see a highlight there.
 
-The extension calls `grok-4.7` with reasoning set to low. Your xAI account is billed for those calls.
+The extension calls `grok-4.3` with reasoning turned off and asks for a few sentences. Your xAI account is billed for those calls.

@@ -6,7 +6,7 @@ import { buildContext } from "../../shared/trigger";
 import { ExplainError, streamExplain } from "../../shared/explain";
 import { placeCard, type CardPlacement } from "../../shared/place";
 import { pickNote, type PickedNote } from "../../shared/sample";
-import { normalizeSelection, shouldExplain } from "../../shared/trigger";
+import { SELECTION_SETTLE_MS, normalizeSelection, shouldExplain } from "../../shared/trigger";
 import type { ExplainMode } from "../../shared/types";
 import { documents, getDocument } from "@/content/documents";
 import { notes } from "@/content/notes";
@@ -295,7 +295,7 @@ export function Reader() {
           range: found.range,
           rect: found.range.getBoundingClientRect(),
         });
-      }, 420);
+      }, SELECTION_SETTLE_MS);
     };
 
     const onKeyUp = (event: KeyboardEvent) => {

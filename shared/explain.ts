@@ -2,7 +2,11 @@ import { buildMessages } from "./prompt";
 import type { ExplainRequest } from "./types";
 import { clip, pageLabel, shouldExplain } from "./trigger";
 
-export const GLOSS_MODEL = "grok-4.7";
+// grok-4.7 rejects reasoning_effort "none" with 400 and thinks before the first
+// answer token. grok-4.3 is the chat model that accepts "none", so a margin note
+// streams the answer itself. https://docs.x.ai/developers/model-capabilities/text/reasoning
+export const GLOSS_MODEL = "grok-4.3";
+export const GLOSS_REASONING_EFFORT = "none";
 
 export class ExplainError extends Error {
   status?: number;
@@ -54,13 +58,37 @@ export function deltaFromSseLine(line: string): string {
   if (!data || data === "[DONE]") return "";
   try {
     const json = JSON.parse(data) as {
-      choices?: Array<{ delta?: { content?: unknown } }>;
+      choices?: Array<{
+        delta?: { content?: unknown };
+        message?: { content?: unknown };
+      }>;
     };
-    const content = json.choices?.[0]?.delta?.content;
+    const choice = json.choices?.[0];
+    // Reasoning models emit reasoning_content (or similar) before content.
+    // Only the user-visible answer is appended; thinking never reaches the card.
+    const content = choice?.delta?.content ?? choice?.message?.content;
     return typeof content === "string" ? content : "";
   } catch {
     return "";
   }
+}
+
+/** Visible-answer cap. Reasoning is off, so this budget is the note itself. */
+export function maxCompletionTokens(request: Pick<ExplainRequest, "depth" | "mode">): number {
+  if (request.mode === "deeper") return 280;
+  if (request.mode === "ask") return 200;
+  if (request.mode === "simpler") return 110;
+  return request.depth === "brief" ? 120 : 180;
+}
+
+export function explainPayload(request: ExplainRequest) {
+  return {
+    model: GLOSS_MODEL,
+    reasoning_effort: GLOSS_REASONING_EFFORT,
+    stream: true as const,
+    max_completion_tokens: maxCompletionTokens(request),
+    messages: buildMessages(request),
+  };
 }
 
 function combineSignals(signal: AbortSignal | undefined, ms: number): AbortSignal {
@@ -100,13 +128,7 @@ export async function streamExplain(options: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: GLOSS_MODEL,
-        reasoning_effort: "low",
-        stream: true,
-        max_completion_tokens: 1000,
-        messages: buildMessages(request),
-      }),
+      body: JSON.stringify(explainPayload(request)),
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
@@ -140,19 +162,22 @@ export async function streamExplain(options: {
   const decoder = new TextDecoder();
   let buffer = "";
   let full = "";
+  const applyLine = (line: string) => {
+    const delta = deltaFromSseLine(line);
+    if (!delta) return;
+    full += delta;
+    options.onText(full);
+  };
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split(/\r?\n/);
     buffer = lines.pop() ?? "";
-    for (const line of lines) {
-      const delta = deltaFromSseLine(line);
-      if (!delta) continue;
-      full += delta;
-      options.onText(full);
-    }
+    for (const line of lines) applyLine(line);
   }
+  buffer += decoder.decode();
+  if (buffer) applyLine(buffer);
 
   const text = full.trim();
   if (!text) throw new ExplainError("Grok returned an empty note.");
