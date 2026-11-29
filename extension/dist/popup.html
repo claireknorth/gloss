@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gloss</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Gloss</strong>
+      <p>Highlight a passage. A margin note explains it.</p>
+    </header>
+    <label class="row">
+      <input id="auto" type="checkbox" checked />
+      <span>
+        <b>Explain as soon as I highlight</b>
+        <small>Off, and a small Explain button appears instead.</small>
+      </span>
+    </label>
+    <fieldset>
+      <legend>Length</legend>
+      <div class="segment">
+        <button type="button" id="brief">Brief</button>
+        <button type="button" id="standard" class="on">Standard</button>
+      </div>
+    </fieldset>
+    <label class="field" for="key">xAI API key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key" />
+    <p id="key-state" class="hint"></p>
+    <p class="hint">
+      The highlight, nearby text, the page title, and the site are sent to Grok. The key stays in this extension.
+      <a href="https://console.x.ai/" target="_blank" rel="noreferrer">Get a key</a>
+    </p>
+    <div class="actions">
+      <button type="button" id="save" class="primary">Save</button>
+      <button type="button" id="clear">Remove key</button>
+    </div>
+    <p id="status" class="hint" role="status"></p>
+    <p class="hint foot">Esc closes a note. Alt+G explains the current selection.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>

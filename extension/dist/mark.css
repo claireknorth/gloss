@@ -1,0 +1,14 @@
+::highlight(gloss-mark) {
+  background-color: #f3cf86;
+  color: inherit;
+}
+
+#gloss-root {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  pointer-events: none !important;
+}

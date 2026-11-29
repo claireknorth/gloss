@@ -1,0 +1,247 @@
+.gloss-overlay {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.gloss-overlay[data-sheet="true"] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  top: auto;
+}
+
+.gloss-card,
+.gloss-pill {
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.gloss-card {
+  position: relative;
+  width: 100%;
+  max-height: min(70vh, 520px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px 18px;
+  border-radius: 16px;
+  background: #fffdf8;
+  color: #241c16;
+  border: 1px solid #e6d9c8;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 18px 50px rgba(60, 40, 20, 0.16);
+  font-family: var(--gloss-ui, ui-sans-serif, "Segoe UI", sans-serif);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color-scheme: light;
+  animation: gloss-in 160ms ease-out;
+}
+
+.gloss-overlay[data-sheet="true"] .gloss-card,
+.gloss-card[data-sheet="true"] {
+  border-radius: 18px 18px 0 0;
+  max-height: min(62vh, 480px);
+  box-shadow: 0 -12px 40px rgba(60, 40, 20, 0.16);
+}
+
+.gloss-card::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 99px;
+  background: #9a3412;
+}
+
+.gloss-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gloss-kicker,
+.gloss-source {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a5a32;
+}
+
+.gloss-quote {
+  margin: 0;
+  font-family: var(--gloss-font, "Iowan Old Style", Palatino, Georgia, serif);
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #3f342b;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gloss-body {
+  overflow: auto;
+  min-height: 0;
+  color: #241c16;
+}
+
+.gloss-body p {
+  margin: 0 0 0.7em;
+}
+
+.gloss-body p:last-child {
+  margin-bottom: 0;
+}
+
+.gloss-body.is-streaming::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 0.95em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background: #9a3412;
+  animation: gloss-caret 1s steps(1) infinite;
+}
+
+.gloss-skel {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
+.gloss-skel span {
+  display: block;
+  height: 9px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f0e4d4, #f8f3ea, #f0e4d4);
+  background-size: 200% 100%;
+  animation: gloss-shimmer 1.1s ease-in-out infinite;
+}
+
+.gloss-skel span:nth-child(1) { width: 96%; }
+.gloss-skel span:nth-child(2) { width: 88%; }
+.gloss-skel span:nth-child(3) { width: 64%; }
+
+.gloss-error {
+  margin: 0;
+  color: #9f1239;
+}
+
+.gloss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.gloss-card button,
+.gloss-pill {
+  font: inherit;
+  color: #7c2d12;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gloss-card button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gloss-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: #6f5f52 !important;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.gloss-icon:hover,
+.gloss-actions button:hover,
+.gloss-ask button:hover {
+  color: #431407;
+}
+
+.gloss-ask {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.gloss-ask input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e0d3c2;
+  background: #fff;
+  color: #241c16;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.gloss-ask input:focus {
+  border-color: #9a3412;
+}
+
+.gloss-ask button {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.gloss-pill {
+  border-radius: 999px;
+  background: #241c16;
+  color: #fbf7f0 !important;
+  padding: 7px 12px;
+  font-family: ui-sans-serif, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 8px 24px rgba(40, 24, 10, 0.22);
+}
+
+.gloss-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes gloss-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes gloss-caret {
+  50% { opacity: 0; }
+}
+
+@keyframes gloss-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gloss-card,
+  .gloss-skel span,
+  .gloss-body.is-streaming::after {
+    animation: none;
+  }
+}
